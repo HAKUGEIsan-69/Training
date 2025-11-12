@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrainMax Pro - 筋力トレーニング記録システム</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- ヘッダー -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="logo">TrainMax Pro</h1>
+                <p class="tagline">Professional Strength Training Analytics</p>
+            </div>
+            <nav class="main-nav">
+                <button class="nav-btn active" data-view="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span>ダッシュボード</span>
+                </button>
+                <button class="nav-btn" data-view="workout">
+                    <span class="nav-icon">💪</span>
+                    <span>ワークアウト</span>
+                </button>
+                <button class="nav-btn" data-view="history">
+                    <span class="nav-icon">📅</span>
+                    <span>履歴</span>
+                </button>
+                <button class="nav-btn" data-view="analytics">
+                    <span class="nav-icon">📈</span>
+                    <span>分析</span>
+                </button>
+                <button class="nav-btn" data-view="utilities">
+                    <span class="nav-icon">🛠️</span>
+                    <span>ツール</span>
+                </button>
+                <button class="nav-btn" data-view="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span>設定</span>
+                </button>
+            </nav>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="app-main">
+            <!-- ダッシュボードビュー -->
+            <section id="dashboard-view" class="view-section active">
+                <h2 class="section-title">トレーニング概要</h2>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>総ワークアウト数</h3>
+                        <p class="stat-value" id="total-workouts">0</p>
+                        <p class="stat-label">セッション</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>総ボリューム</h3>
+                        <p class="stat-value" id="total-volume">0</p>
+                        <p class="stat-label">kg</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>今月のワークアウト</h3>
+                        <p class="stat-value" id="month-workouts">0</p>
+                        <p class="stat-label">セッション</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>平均セッション時間</h3>
+                        <p class="stat-value" id="avg-duration">0</p>
+                        <p class="stat-label">分</p>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3>ボリューム推移</h3>
+                        <canvas id="volume-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>筋肉グループ別負荷</h3>
+                        <canvas id="muscle-group-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="recent-prs">
+                    <h3>最近の記録更新</h3>
+                    <div id="recent-prs-list" class="prs-list"></div>
+                </div>
+            </section>
+
+            <!-- ワークアウトビュー -->
+            <section id="workout-view" class="view-section">
+                <h2 class="section-title">ワークアウト記録</h2>
+
+                <div class="workout-controls">
+                    <div class="form-group">
+                        <label for="workout-name">ワークアウト名</label>
+                        <input type="text" id="workout-name" placeholder="例: 胸・三頭筋トレーニング">
+                    </div>
+                    <div class="form-group">
+                        <label for="workout-date">日付</label>
+                        <input type="date" id="workout-date">
+                    </div>
+                    <button id="load-template-btn" class="secondary-btn">テンプレート読込</button>
+                    <button id="save-template-btn" class="secondary-btn">テンプレート保存</button>
+                </div>
+
+                <div class="exercise-list" id="exercise-list">
+                    <!-- エクササイズがここに追加される -->
+                </div>
+
+                <div class="workout-actions">
+                    <button id="add-exercise-btn" class="primary-btn">エクササイズ追加</button>
+                    <button id="save-workout-btn" class="success-btn">ワークアウト保存</button>
+                </div>
+
+                <!-- エクササイズ選択モーダル -->
+                <div id="exercise-modal" class="modal">
+                    <div class="modal-content">
+                        <h3>エクササイズを選択</h3>
+                        <div class="exercise-filters">
+                            <select id="muscle-group-filter">
+                                <option value="">全ての筋肉グループ</option>
+                                <option value="chest">胸</option>
+                                <option value="back">背中</option>
+                                <option value="legs">脚</option>
+                                <option value="shoulders">肩</option>
+                                <option value="arms">腕</option>
+                                <option value="core">コア</option>
+                            </select>
+                            <input type="text" id="exercise-search" placeholder="エクササイズを検索...">
+                        </div>
+                        <div id="exercise-options" class="exercise-options"></div>
+                        <div class="modal-actions">
+                            <button id="add-custom-exercise-btn" class="secondary-btn">カスタム追加</button>
+                            <button id="close-modal-btn" class="cancel-btn">キャンセル</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- テンプレートモーダル -->
+                <div id="template-modal" class="modal">
+                    <div class="modal-content">
+                        <h3>テンプレート</h3>
+                        <div id="template-list" class="template-list"></div>
+                        <div class="modal-actions">
+                            <button id="close-template-modal-btn" class="cancel-btn">閉じる</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 履歴ビュー -->
+            <section id="history-view" class="view-section">
+                <h2 class="section-title">ワークアウト履歴</h2>
+
+                <div class="history-filters">
+                    <input type="text" id="history-search" placeholder="検索...">
+                    <select id="history-sort">
+                        <option value="date-desc">日付（新しい順）</option>
+                        <option value="date-asc">日付（古い順）</option>
+                        <option value="volume-desc">ボリューム（高い順）</option>
+                        <option value="volume-asc">ボリューム（低い順）</option>
+                    </select>
+                </div>
+
+                <div id="history-list" class="history-list"></div>
+            </section>
+
+            <!-- 分析ビュー -->
+            <section id="analytics-view" class="view-section">
+                <h2 class="section-title">詳細分析</h2>
+
+                <div class="analytics-controls">
+                    <select id="analytics-exercise">
+                        <option value="">エクササイズを選択</option>
+                    </select>
+                    <select id="analytics-period">
+                        <option value="30">過去30日</option>
+                        <option value="90">過去90日</option>
+                        <option value="180">過去180日</option>
+                        <option value="365">過去1年</option>
+                        <option value="all">全期間</option>
+                    </select>
+                </div>
+
+                <div class="analytics-grid">
+                    <div class="analytics-card">
+                        <h3>推定1RM (ワンレップマックス)</h3>
+                        <p class="analytics-value" id="estimated-1rm">-</p>
+                        <p class="analytics-detail" id="1rm-formula">Epley公式使用</p>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>平均ボリューム</h3>
+                        <p class="analytics-value" id="avg-volume-analytics">-</p>
+                        <p class="analytics-detail">セッションあたり</p>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>総レップ数</h3>
+                        <p class="analytics-value" id="total-reps">-</p>
+                        <p class="analytics-detail">選択期間</p>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>プログレッシブオーバーロード</h3>
+                        <p class="analytics-value" id="progressive-overload">-</p>
+                        <p class="analytics-detail">前月比</p>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3>1RM推移</h3>
+                        <canvas id="one-rm-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>ボリューム推移（エクササイズ別）</h3>
+                        <canvas id="exercise-volume-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="performance-insights">
+                    <h3>パフォーマンスインサイト</h3>
+                    <div id="insights-list" class="insights-list"></div>
+                </div>
+            </section>
+
+            <!-- ユーティリティビュー -->
+            <section id="utilities-view" class="view-section">
+                <h2 class="section-title">トレーニングツール</h2>
+
+                <div class="utilities-grid">
+                    <!-- プレート計算機 -->
+                    <div class="utility-card">
+                        <h3>プレート計算機</h3>
+                        <div class="form-group">
+                            <label for="target-weight">目標重量 (kg)</label>
+                            <input type="number" id="target-weight" placeholder="100" step="0.5">
+                        </div>
+                        <div class="form-group">
+                            <label for="bar-weight">バー重量 (kg)</label>
+                            <input type="number" id="bar-weight" value="20" step="0.5">
+                        </div>
+                        <button id="calculate-plates-btn" class="primary-btn">計算</button>
+                        <div id="plate-result" class="plate-result"></div>
+                    </div>
+
+                    <!-- レストタイマー -->
+                    <div class="utility-card">
+                        <h3>レストタイマー</h3>
+                        <div class="timer-display" id="timer-display">00:00</div>
+                        <div class="timer-presets">
+                            <button class="timer-preset-btn" data-seconds="60">1分</button>
+                            <button class="timer-preset-btn" data-seconds="90">1分30秒</button>
+                            <button class="timer-preset-btn" data-seconds="120">2分</button>
+                            <button class="timer-preset-btn" data-seconds="180">3分</button>
+                            <button class="timer-preset-btn" data-seconds="300">5分</button>
+                        </div>
+                        <div class="timer-controls">
+                            <button id="timer-start-btn" class="success-btn">開始</button>
+                            <button id="timer-pause-btn" class="warning-btn">一時停止</button>
+                            <button id="timer-reset-btn" class="cancel-btn">リセット</button>
+                        </div>
+                        <div class="form-group">
+                            <label for="custom-timer">カスタム時間 (秒)</label>
+                            <input type="number" id="custom-timer" placeholder="90" min="1">
+                        </div>
+                    </div>
+
+                    <!-- 1RM計算機 -->
+                    <div class="utility-card">
+                        <h3>1RM計算機</h3>
+                        <div class="form-group">
+                            <label for="calc-weight">重量 (kg)</label>
+                            <input type="number" id="calc-weight" placeholder="100" step="0.5">
+                        </div>
+                        <div class="form-group">
+                            <label for="calc-reps">レップ数</label>
+                            <input type="number" id="calc-reps" placeholder="5" min="1" max="12">
+                        </div>
+                        <button id="calculate-1rm-btn" class="primary-btn">計算</button>
+                        <div id="one-rm-result" class="one-rm-result"></div>
+                    </div>
+
+                    <!-- ボディウェイト記録 -->
+                    <div class="utility-card">
+                        <h3>体重記録</h3>
+                        <div class="form-group">
+                            <label for="body-weight">体重 (kg)</label>
+                            <input type="number" id="body-weight" placeholder="70" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="body-weight-date">日付</label>
+                            <input type="date" id="body-weight-date">
+                        </div>
+                        <button id="save-body-weight-btn" class="primary-btn">記録</button>
+                        <div id="body-weight-history" class="body-weight-history"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 設定ビュー -->
+            <section id="settings-view" class="view-section">
+                <h2 class="section-title">設定</h2>
+
+                <div class="settings-section">
+                    <h3>データ管理</h3>
+                    <div class="settings-actions">
+                        <button id="export-data-btn" class="primary-btn">データをエクスポート</button>
+                        <button id="import-data-btn" class="primary-btn">データをインポート</button>
+                        <input type="file" id="import-file-input" accept=".json" style="display: none;">
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>表示設定</h3>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="show-kg">
+                            重量をkgで表示
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="auto-save">
+                            自動保存を有効化
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>デフォルト設定</h3>
+                    <div class="form-group">
+                        <label for="default-rest">デフォルトレスト時間 (秒)</label>
+                        <input type="number" id="default-rest" value="90" min="30" max="600">
+                    </div>
+                    <div class="form-group">
+                        <label for="default-sets">デフォルトセット数</label>
+                        <input type="number" id="default-sets" value="3" min="1" max="10">
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>危険ゾーン</h3>
+                    <button id="clear-data-btn" class="danger-btn">全データを削除</button>
+                    <p class="warning-text">※この操作は取り消せません</p>
+                </div>
+
+                <div class="settings-section">
+                    <h3>アプリケーション情報</h3>
+                    <p><strong>バージョン:</strong> 1.0.0</p>
+                    <p><strong>データ保存:</strong> ローカルストレージ</p>
+                    <p><strong>総データサイズ:</strong> <span id="data-size">-</span></p>
+                </div>
+            </section>
+        </main>
+
+        <!-- フッター -->
+        <footer class="app-footer">
+            <p>&copy; 2024 TrainMax Pro - Professional Strength Training Analytics</p>
+        </footer>
+    </div>
+
+    <!-- 通知システム -->
+    <div id="notification-container" class="notification-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
